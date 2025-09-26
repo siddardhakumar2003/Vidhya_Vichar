@@ -1,3 +1,4 @@
+/* Header container */
 .site-header {
   width: 100%;
   background-color: #2E86C1; /* deep blue header */
@@ -9,21 +10,44 @@
   z-index: 100;
 }
 
+/* Flex container for header content */
 .header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap; /* makes it responsive */
 }
 
+/* Project name styling */
 .project-name {
   font-size: 24px;
   font-weight: bold;
 }
 
+/* Access code badge */
 .access-code {
   font-size: 16px;
   font-weight: 500;
   background-color: rgba(255, 255, 255, 0.2);
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* Optional: smaller screens adjustment */
+@media (max-width: 600px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .project-name {
+    font-size: 20px;
+  }
+
+  .access-code {
+    font-size: 14px;
+  }
 }

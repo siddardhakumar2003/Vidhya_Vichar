@@ -1,0 +1,37 @@
+[
+  {
+    "classId": "ABC123",
+    "teacherName": "Mr. Sharma",
+    "subject": "Mathematics",
+    "questions": [
+      {
+        "_id": "1",
+        "text": "What is recursion?",
+        "color": "#FFD966",
+        "answered": false,
+        "important": false
+      },
+      {
+        "_id": "2",
+        "text": "Explain closures in JS",
+        "color": "#C7CEEA",
+        "answered": true,
+        "important": true
+      }
+    ]
+  },
+  {
+    "classId": "XYZ456",
+    "teacherName": "Ms. Gupta",
+    "subject": "Physics",
+    "questions": [
+      {
+        "_id": "1",
+        "text": "Define Newton's 2nd Law",
+        "color": "#B5EAD7",
+        "answered": false,
+        "important": false
+      }
+    ]
+  }
+]

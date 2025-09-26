@@ -1,50 +1,108 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import Card from "./Card/Card.jsx";
+import { io } from "socket.io-client";
 
-function Board() {
+const socket = io("http://localhost:5000"); // backend URL
+
+function Board({ accessCode }) {
   const [questions, setQuestions] = useState([]);
+  const [newQuestionText, setNewQuestionText] = useState("");
 
-  // fetch questions from backend
+  // Join class and listen for updates
   useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const res = await axios.get("/api/questions");
-        setQuestions(res.data);
-      } catch (err) {
-        console.error("Error fetching questions:", err);
-      }
-    };
-    fetchQuestions();
-  }, []);
+    socket.emit("joinClass", { classCode: accessCode });
 
-  // toggle answered status
-  const toggleAnswered = async (id, currentStatus) => {
-    try {
-      const res = await axios.patch(`/api/questions/${id}`, {
-        answered: !currentStatus,
-      });
-      // update local state
+    socket.on("initialQuestions", (data) => setQuestions(data));
+    socket.on("questionCreated", (question) => {
+  setQuestions((prev) => [...prev, question]);
+});
+    socket.on("updateQuestion", (updated) => {
       setQuestions((prev) =>
-        prev.map((q) => (q._id === id ? res.data : q))
+        prev.map((q) => (q._id === updated._id ? { ...q, ...updated } : q))
       );
-    } catch (err) {
-      console.error("Error updating status:", err);
-    }
+    });
+
+    return () => {
+      socket.off("initialQuestions");
+      socket.off("newQuestion");
+      socket.off("updateQuestion");
+    };
+  }, [accessCode]);
+
+  // Add new question
+  const addQuestion = () => {
+    if (!newQuestionText.trim()) return;
+    socket.emit("newQuestion", { classId: accessCode, text: newQuestionText });
+    setNewQuestionText("");
   };
 
+  // Toggle answered
+  const toggleAnswered = (id, currentStatus) => {
+    const updatedStatus = !currentStatus;
+    setQuestions((prev) =>
+      prev.map((q) => (q._id === id ? { ...q, answered: updatedStatus } : q))
+    );
+    socket.emit("markAnswered", { classId: accessCode, questionId: id, answered: updatedStatus });
+  };
+
+  // Toggle important
+  const toggleImportant = (id, currentStatus) => {
+    const updatedStatus = !currentStatus;
+    setQuestions((prev) =>
+      prev.map((q) => (q._id === id ? { ...q, important: updatedStatus } : q))
+    );
+    socket.emit("markImportant", { classId: accessCode, questionId: id, important: updatedStatus });
+  };
+
+  const answeredCount = questions.filter((q) => q.answered).length;
+
   return (
-    <div className="board-container">
-  {questions.map((q) => (
-    <Card
-      key={q._id}
-      text={q.text}
-      color={q.color}
-      answered={q.answered}
-      onToggle={() => toggleAnswered(q._id, q.answered)}
-    />
-    ))}
-    </div>);
+    <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
+      <h2>Class: {accessCode}</h2>
+
+      <div style={{ marginBottom: "20px" }}>
+        <input
+          type="text"
+          placeholder="Enter question..."
+          value={newQuestionText}
+          onChange={(e) => setNewQuestionText(e.target.value)}
+          style={{ padding: "5px", width: "300px" }}
+        />
+        <button onClick={addQuestion} style={{ padding: "5px 10px", marginLeft: "10px" }}>
+          Add
+        </button>
+      </div>
+
+      <div>
+        {questions.map((q) => (
+          <div
+            key={q._id}
+            style={{
+              padding: "10px",
+              marginBottom: "10px",
+              border: "1px solid #ccc",
+              borderRadius: "5px",
+              backgroundColor: q.answered ? "#e0ffe0" : "#fff",
+            }}
+          >
+            <strong>{q.text}</strong> <span style={{ color: q.color }}>({q.color})</span>
+            {q.important && <span style={{ color: "red", marginLeft: "10px" }}>★ Important</span>}
+            <div style={{ marginTop: "5px" }}>
+              <button onClick={() => toggleAnswered(q._id, q.answered)}>
+                {q.answered ? "Mark Unanswered" : "Mark Answered"}
+              </button>
+              <button onClick={() => toggleImportant(q._id, q.important)} style={{ marginLeft: "10px" }}>
+                {q.important ? "Remove Important" : "Mark Important"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: "20px", fontWeight: "bold" }}>
+        Answered: {answeredCount} / {questions.length}
+      </div>
+    </div>
+  );
 }
 
 export default Board;

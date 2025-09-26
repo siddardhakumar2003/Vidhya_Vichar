@@ -1,0 +1,36 @@
+/* Container for all cards */
+.board-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;           /* space between cards */
+  padding: 20px;
+  justify-content: flex-start;
+  background-color: #f5f5f5; /* light gray background for the board */
+  min-height: 100vh;
+}
+
+
+/* Hover effect for cards */
+.board-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Checkbox label inside the card */
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.checkbox-label span {
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+/* Optional: responsive adjustment for small screens */
+@media (max-width: 600px) {
+  .board-card {
+    width: 100%; /* full width on small devices */
+  }
+}

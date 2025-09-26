@@ -1,63 +1,85 @@
 import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
+import { useSelector } from "react-redux";
+import { getSocket } from "../socket";
+import Card from "../Card/Card.jsx";
 
-const socket = io("http://localhost:5000"); // backend URL
-
-function Board({ accessCode }) {
+export default function BoardPage() {
+  const { classCode, name } = useSelector((state) => state.student);
   const [questions, setQuestions] = useState([]);
   const [newQuestionText, setNewQuestionText] = useState("");
 
-  // Join class and listen for updates
-  useEffect(() => {
-    socket.emit("joinClass", { classCode: accessCode });
+  const socket = getSocket();
 
+  useEffect(() => {
+    if (!socket.connected) socket.connect();
+
+    socket.emit("joinClass", { name, classCode });
+
+    // Server events
     socket.on("initialQuestions", (data) => setQuestions(data));
-    socket.on("questionCreated", (question) => {
-  setQuestions((prev) => [...prev, question]);
-});
-    socket.on("updateQuestion", (updated) => {
+    socket.on("questionCreated", (question) =>
+      setQuestions((prev) => [...prev, question])
+    );
+    socket.on("markAnswered", ({ questionId }) => {
       setQuestions((prev) =>
-        prev.map((q) => (q._id === updated._id ? { ...q, ...updated } : q))
+        prev.map((q) =>
+          q._id === questionId ? { ...q, answered: true } : q
+        )
+      );
+    });
+    socket.on("markImportant", ({ questionId, important }) => {
+      setQuestions((prev) =>
+        prev.map((q) =>
+          q._id === questionId ? { ...q, important } : q
+        )
       );
     });
 
     return () => {
       socket.off("initialQuestions");
-      socket.off("newQuestion");
-      socket.off("updateQuestion");
+      socket.off("questionCreated");
+      socket.off("markAnswered");
+      socket.off("markImportant");
     };
-  }, [accessCode]);
+  }, [classCode, name, socket]);
 
-  // Add new question
   const addQuestion = () => {
     if (!newQuestionText.trim()) return;
-    socket.emit("newQuestion", { classId: accessCode, text: newQuestionText });
+
+    const payload = {
+      classId: classCode,
+      text: newQuestionText,
+      author: name,
+      color: "#a0c4ff", // optional: random or fixed color
+      answered: false,
+      important: false,
+    };
+
+    socket.emit("newQuestion", JSON.stringify(payload));
     setNewQuestionText("");
   };
 
-  // Toggle answered
   const toggleAnswered = (id, currentStatus) => {
     const updatedStatus = !currentStatus;
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, answered: updatedStatus } : q))
     );
-    socket.emit("markAnswered", { classId: accessCode, questionId: id, answered: updatedStatus });
+    socket.emit("markAnswered", { classId: classCode, questionId: id });
   };
 
-  // Toggle important
   const toggleImportant = (id, currentStatus) => {
     const updatedStatus = !currentStatus;
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, important: updatedStatus } : q))
     );
-    socket.emit("markImportant", { classId: accessCode, questionId: id, important: updatedStatus });
+    socket.emit("markImportant", { classId: classCode, questionId: id, important: updatedStatus });
   };
 
   const answeredCount = questions.filter((q) => q.answered).length;
 
   return (
     <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
-      <h2>Class: {accessCode}</h2>
+      <h2>Welcome {name}! Class: {classCode}</h2>
 
       <div style={{ marginBottom: "20px" }}>
         <input
@@ -67,34 +89,24 @@ function Board({ accessCode }) {
           onChange={(e) => setNewQuestionText(e.target.value)}
           style={{ padding: "5px", width: "300px" }}
         />
-        <button onClick={addQuestion} style={{ padding: "5px 10px", marginLeft: "10px" }}>
+        <button
+          onClick={addQuestion}
+          style={{ padding: "5px 10px", marginLeft: "10px" }}
+        >
           Add
         </button>
       </div>
 
-      <div>
+      <div className="board-cards-container">
         {questions.map((q) => (
-          <div
-            key={q._id}
-            style={{
-              padding: "10px",
-              marginBottom: "10px",
-              border: "1px solid #ccc",
-              borderRadius: "5px",
-              backgroundColor: q.answered ? "#e0ffe0" : "#fff",
-            }}
-          >
-            <strong>{q.text}</strong> <span style={{ color: q.color }}>({q.color})</span>
-            {q.important && <span style={{ color: "red", marginLeft: "10px" }}>★ Important</span>}
-            <div style={{ marginTop: "5px" }}>
-              <button onClick={() => toggleAnswered(q._id, q.answered)}>
-                {q.answered ? "Mark Unanswered" : "Mark Answered"}
-              </button>
-              <button onClick={() => toggleImportant(q._id, q.important)} style={{ marginLeft: "10px" }}>
-                {q.important ? "Remove Important" : "Mark Important"}
-              </button>
-            </div>
-          </div>
+          <Card
+            text={q.text}
+            color={q.color || "#fff"}
+            answered={q.answered}
+            important={q.important || false}
+            onToggle={() => toggleAnswered(q._id, q.answered)}
+            onToggleImp={() => toggleImportant(q._id, q.important || false)}
+          />
         ))}
       </div>
 
@@ -104,5 +116,3 @@ function Board({ accessCode }) {
     </div>
   );
 }
-
-export default Board;

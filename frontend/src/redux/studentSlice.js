@@ -1,56 +1,61 @@
-// src/redux/studentSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
+import { getSocket } from "../socket";
 
-// Optional: send accessCode and name to backend
 export const joinClass = createAsyncThunk(
   "student/joinClass",
-  async ({ name, accessCode }, { rejectWithValue }) => {
-    try {
-      const response = await axios.post("http://localhost:5000/join-class", { name, accessCode });
-      return response.data; // can be class info or any backend response
-    } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message);
-    }
+  async ({ name, classCode }, { rejectWithValue }) => {
+    const socket = getSocket();
+
+    return new Promise((resolve, reject) => {
+      if (!socket.connected) socket.connect();
+
+      socket.emit("joinClass", { name, classCode });
+
+      socket.on("joinClassResponse", (response) => {
+        if (response.success) resolve(response);
+        else reject(rejectWithValue(response.message));
+      });
+
+      socket.on("connect_error", (err) => {
+        reject(rejectWithValue(err.message));
+      });
+    });
   }
 );
 
 const studentSlice = createSlice({
   name: "student",
   initialState: {
-    name: "", // student name
-    accessCode: null,
-    joinedClass: null,
+    name: "",
+    classCode: "",
+    isAuthenticated: false,
     error: null,
-    loading: false,
   },
   reducers: {
-    setStudent: (state, action) => {
-      state.name = action.payload.name;
-      state.accessCode = action.payload.accessCode;
+    logout: (state) => {
+      state.name = "";
+      state.classCode = "";
+      state.isAuthenticated = false;
       state.error = null;
-    },
-    clearError: (state) => {
-      state.error = null;
+
+      const socket = getSocket();
+      if (socket.connected) socket.disconnect();
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(joinClass.pending, (state) => {
-        state.loading = true;
+      .addCase(joinClass.fulfilled, (state, action) => {
+        state.name = action.payload.name;
+        state.classCode = action.payload.accessCode;
+        state.isAuthenticated = true;
         state.error = null;
       })
-      .addCase(joinClass.fulfilled, (state, action) => {
-        state.loading = false;
-        state.joinedClass = action.payload?.accessCode || state.accessCode;
-        state.name = action.payload?.name || state.name;
-      })
       .addCase(joinClass.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload || "Failed to join class";
+        state.isAuthenticated = false;
       });
   },
 });
 
-export const { setStudent, clearError } = studentSlice.actions;
+export const { logout } = studentSlice.actions;
 export default studentSlice.reducer;

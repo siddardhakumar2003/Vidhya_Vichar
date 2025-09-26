@@ -1,55 +1,52 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setStudent, clearError, joinClass } from "../redux/studentSlice";
+import { joinClass } from "../redux/studentSlice";
+import { useNavigate } from "react-router-dom";
 
-function StudentLogin() {
-  const [name, setName] = useState("");
-  const [accessCode, setAccessCode] = useState("");
+export default function LoginPage() {
   const dispatch = useDispatch();
-  const { error, loading } = useSelector((state) => state.student);
+  const navigate = useNavigate();
+  const { error, isAuthenticated } = useSelector((state) => state.student);
+
+  const [name, setName] = useState("");
+  const [classCode, setClassCode] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !accessCode.trim()) return;
-
-    // Save name and access code in Redux
-    dispatch(setStudent({ name, accessCode }));
-
-    // Optional: send to backend
-    dispatch(joinClass({ name, accessCode }));
+    dispatch(joinClass({ name, classCode }));
   };
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/board"); // redirect to Board page
+    }
+  }, [isAuthenticated, navigate]);
+
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", textAlign: "center" }}>
-      <h2>Student Login</h2>
+    <div className="login-container">
+      <h2>Join Class</h2>
       <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="Enter your name"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (error) dispatch(clearError());
-          }}
-          style={{ padding: "10px", width: "100%", marginBottom: "10px" }}
-        />
-        <input
-          type="text"
-          placeholder="Enter class access code"
-          value={accessCode}
-          onChange={(e) => {
-            setAccessCode(e.target.value);
-            if (error) dispatch(clearError());
-          }}
-          style={{ padding: "10px", width: "100%", marginBottom: "10px" }}
-        />
-        <button type="submit" style={{ padding: "10px 20px", width: "100%" }} disabled={loading}>
-          {loading ? "Joining..." : "Join Class"}
-        </button>
+        <div>
+          <label>Name:</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <label>Access Code:</label>
+          <input
+            type="text"
+            value={classCode}
+            onChange={(e) => setClassCode(e.target.value)}
+            required
+          />
+        </div>
+        <button type="submit">Join</button>
       </form>
-      {error && <p style={{ color: "red", marginTop: "10px" }}>{error}</p>}
+      {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
 }
-
-export default StudentLogin;

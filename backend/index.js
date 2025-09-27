@@ -9,6 +9,8 @@ import { Server } from "socket.io";
 
 import { connectDB } from "./config/db.js";
 import questionRoutes from "./routes/questionRoutes.js";
+import classRoutes from "./routes/classRoutes.js";
+import instructorRoutes from "./routes/instructorRoutes.js";
 import { socketHandlers } from "./socket/socketHandlers.js";
 
 dotenv.config();
@@ -29,6 +31,8 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/questions", questionRoutes);
+app.use("/api/class", classRoutes);
+app.use("/api/instructor", instructorRoutes);
 
 socketHandlers(io);
 

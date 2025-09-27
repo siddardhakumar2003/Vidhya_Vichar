@@ -6,7 +6,6 @@ import { createQuestion } from "../controllers/questionController.js";
 const router = express.Router();
 
 
-
 router.post("/",createQuestion);
 
 

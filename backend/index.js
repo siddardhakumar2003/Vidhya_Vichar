@@ -76,12 +76,16 @@ const io = new Server(server, {
 io.on("connection", (socket) => {
   console.log("New client connected:", socket.id);
 
-  socket.on("joinClass", (classCode ) => {
-     let payload = JSON.parse(classCode);
-    socket.join(payload.classCode);
-    console.log(`${socket.id} joined class ${payload.classCode}`);
-  });
-
+   socket.on("joinClass", (payload) => {
+    console.log("joinClass received:", payload); // payload is already an object
+    const validCodes = ["12345", "abcde"];
+    if (validCodes.includes(payload.classCode)) {
+      socket.join(payload.classCode);
+      socket.emit("joinClassResponse", { success: true, name: payload.name, accessCode: payload.classCode });
+    } else {
+      socket.emit("joinClassResponse", { success: false, message: "Invalid access code" });
+    }
+});
   socket.on("newQuestion", async (data) => {
     try {
         data = JSON.parse(data);

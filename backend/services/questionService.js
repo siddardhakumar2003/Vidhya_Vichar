@@ -12,7 +12,7 @@ export async function createQuestionService({ text, author, classId }) {
     return question;
 }
 export async function updateQuestionService({ questionId, answered, text, important }) {
-    if (!questionId || !status) throw new Error("Missing fields");
+    if (!questionId) throw new Error("Missing fields");
 
     const updateFields = {};
 

@@ -11,6 +11,7 @@ import PrivateRoute from "./PrivateRoute.jsx";
 import TeacherBoard from "./Board/TeacherBoard.jsx"; // 🔹 teacher board
 import TeacherDashboard from "./TeacherDashboard/TeacherDashboard.jsx";
 import StudentPrivateRoute from "./SPrivateRoute.jsx";
+import "./index.css";
 function AppRoutes() {
   return (
     <Routes>

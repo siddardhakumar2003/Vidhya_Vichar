@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { signupTeacher, clearError } from "../redux/teacherSlice";
 import { useNavigate } from "react-router-dom";
+import "./TeacherLogin.css"; // Reuse the same CSS
 
 function TeacherSignup() {
   const dispatch = useDispatch();
@@ -20,12 +21,13 @@ function TeacherSignup() {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/teacher-dashboard"); // Redirect to dashboard after signup
+      navigate("/teacher-dashboard");
     }
   }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    if (error) dispatch(clearError());
   };
 
   const handleSubmit = (e) => {
@@ -39,62 +41,38 @@ function TeacherSignup() {
   }, [dispatch]);
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto" }}>
+    <div className="teacher-login-container">
       <h2>Teacher Signup</h2>
-
       <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "15px" }}>
-          <label>Name:</label>
-          <input
-            type="text"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            required
-            style={{ width: "100%", padding: "8px" }}
-          />
-        </div>
-
-        <div style={{ marginBottom: "15px" }}>
-          <label>Email:</label>
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            required
-            style={{ width: "100%", padding: "8px" }}
-          />
-        </div>
-
-        <div style={{ marginBottom: "15px" }}>
-          <label>Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            required
-            style={{ width: "100%", padding: "8px" }}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: "10px 20px",
-            background: "#4caf50",
-            color: "white",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
+        <input
+          type="text"
+          name="name"
+          placeholder="Name"
+          value={form.name}
+          onChange={handleChange}
+          required
+        />
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          value={form.email}
+          onChange={handleChange}
+          required
+        />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          value={form.password}
+          onChange={handleChange}
+          required
+        />
+        <button type="submit" disabled={loading}>
           {loading ? "Signing up..." : "Sign Up"}
         </button>
       </form>
-
-      {error && <p style={{ color: "red", marginTop: "10px" }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }

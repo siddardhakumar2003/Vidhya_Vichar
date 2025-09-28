@@ -7,47 +7,70 @@ export default function Board() {
   const { classId, name } = useSelector((state) => state.student);
   const [questions, setQuestions] = useState([]);
   const [newQuestionText, setNewQuestionText] = useState("");
+  const [filter, setFilter] = useState("all"); // new filter state
 
   const socketRef = useRef(null);
 
   useEffect(() => {
-    if (!classId) return; // Wait until classId is available
+    if (!classId) return;
 
     const socket = getSocket();
     socketRef.current = socket;
 
-    if (!socket.connected) socket.connect();
+    const handleJoinClass = () => {
+      socket.emit("joinClass", JSON.stringify({ classId }));
+    };
 
-    // Socket event listeners
-    socket.on("allQuestionOfthisClass", (data) => setQuestions(data));
+    if (!socket.connected) {
+      socket.connect();
+      socket.once("connect", handleJoinClass);
+    } else {
+      handleJoinClass();
+    }
 
-    socket.on("questionCreated", (question) =>
-      setQuestions((prev) => [...prev, question])
-    );
+    const handleAllQuestions = (data) => {
+      const parsed = typeof data === "string" ? JSON.parse(data) : data;
+      setQuestions(Array.isArray(parsed.questions) ? parsed.questions : []);
+    };
 
-    socket.on("questionUpdated", (updatedQuestion) => {
+    const handleQuestionCreated = (data) => {
+      const question = typeof data === "string" ? JSON.parse(data) : data;
+      setQuestions((prev) => [...prev, question]);
+    };
+
+    const handleQuestionUpdated = (data) => {
+      const updatedQuestion = typeof data === "string" ? JSON.parse(data) : data;
       setQuestions((prev) =>
-        prev.map((q) =>
-          q._id === updatedQuestion._id ? { ...q, ...updatedQuestion } : q
-        )
+        Array.isArray(prev)
+          ? prev.map((q) => (q._id === updatedQuestion._id ? updatedQuestion : q))
+          : []
       );
-    });
+    };
 
-    socket.on("questionDeleted", (deletedQuestion) => {
-      setQuestions((prev) => prev.filter((q) => q._id !== deletedQuestion._id));
-    });
+    const handleQuestionDeleted = (data) => {
+      const deletedQuestion = typeof data === "string" ? JSON.parse(data) : data;
+      setQuestions((prev) =>
+        Array.isArray(prev) ? prev.filter((q) => q._id !== deletedQuestion.questionId) : []
+      );
+    };
 
-    socket.on("socketError", ({ message }) => {
+    const handleSocketError = ({ message }) => {
       console.error("Socket error:", message);
-    });
+    };
 
-    // Cleanup on unmount
+    socket.on("allQuestionOfthisClass", handleAllQuestions);
+    socket.on("questionCreated", handleQuestionCreated);
+    socket.on("questionUpdated", handleQuestionUpdated);
+    socket.on("questionDeleted", handleQuestionDeleted);
+    socket.on("socketError", handleSocketError);
+
     return () => {
-      socket.off("allQuestionOfthisClass");
-      socket.off("questionCreated");
-      socket.off("questionUpdated");
-      socket.off("questionDeleted");
-      socket.off("socketError");
+      socket.off("connect", handleJoinClass);
+      socket.off("allQuestionOfthisClass", handleAllQuestions);
+      socket.off("questionCreated", handleQuestionCreated);
+      socket.off("questionUpdated", handleQuestionUpdated);
+      socket.off("questionDeleted", handleQuestionDeleted);
+      socket.off("socketError", handleSocketError);
     };
   }, [classId]);
 
@@ -72,31 +95,69 @@ export default function Board() {
 
   const toggleAnswered = (id, currentStatus) => {
     const updatedStatus = !currentStatus;
+
     setQuestions((prev) =>
-      prev.map((q) => (q._id === id ? { ...q, answered: updatedStatus } : q))
+      Array.isArray(prev)
+        ? prev.map((q) =>
+            q._id === id ? { ...q, answered: updatedStatus } : q
+          )
+        : []
     );
 
-    if (socketRef.current?.connected) {
-      socketRef.current.emit("markAnswered", { classId, questionId: id });
+    const question = questions.find((q) => q._id === id);
+
+    if (socketRef.current?.connected && question) {
+      socketRef.current.emit(
+        "updateQuestionStatus",
+        JSON.stringify({
+          classId,
+          questionId: id,
+          text: question.text,
+          answered: updatedStatus,
+          important: question.important
+        })
+      );
     }
   };
 
   const toggleImportant = (id, currentStatus) => {
     const updatedStatus = !currentStatus;
+
     setQuestions((prev) =>
-      prev.map((q) => (q._id === id ? { ...q, important: updatedStatus } : q))
+      Array.isArray(prev)
+        ? prev.map((q) =>
+            q._id === id ? { ...q, important: updatedStatus } : q
+          )
+        : []
     );
 
-    if (socketRef.current?.connected) {
-      socketRef.current.emit("markImportant", {
-        classId,
-        questionId: id,
-        important: updatedStatus,
-      });
+    const question = questions.find((q) => q._id === id);
+
+    if (socketRef.current?.connected && question) {
+      socketRef.current.emit(
+        "updateQuestionStatus",
+        JSON.stringify({
+          classId,
+          questionId: id,
+          text: question.text,
+          answered: question.answered,
+          important: updatedStatus
+        })
+      );
     }
   };
 
-  const answeredCount = questions.filter((q) => q.answered).length;
+  // Filter questions based on selected filter
+  const filteredQuestions = questions.filter((q) => {
+    if (filter === "important") return q.important;
+    if (filter === "answered") return q.answered;
+    if (filter === "unanswered") return !q.answered;
+    return true; // all
+  });
+
+  const answeredCount = Array.isArray(questions)
+    ? questions.filter((q) => q.answered).length
+    : 0;
 
   return (
     <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
@@ -120,9 +181,17 @@ export default function Board() {
         </button>
       </div>
 
+      {/* Filter Buttons */}
+      <div style={{ marginBottom: "20px" }}>
+        <button onClick={() => setFilter("all")} style={{ marginRight: "10px" }}>All</button>
+        <button onClick={() => setFilter("important")} style={{ marginRight: "10px" }}>Important</button>
+        <button onClick={() => setFilter("answered")} style={{ marginRight: "10px" }}>Answered</button>
+        <button onClick={() => setFilter("unanswered")}>Unanswered</button>
+      </div>
+
       <div className="board-cards-container">
-        {questions && questions.length > 0 ? (
-          questions.map((q) => (
+        {Array.isArray(filteredQuestions) && filteredQuestions.length > 0 ? (
+          filteredQuestions.map((q) => (
             <Card
               key={q._id}
               text={q.text}
@@ -130,18 +199,16 @@ export default function Board() {
               answered={q.answered}
               important={q.important || false}
               onToggle={() => toggleAnswered(q._id, q.answered)}
-              onToggleImp={() =>
-                toggleImportant(q._id, q.important || false)
-              }
+              onToggleImp={() => toggleImportant(q._id, q.important || false)}
             />
           ))
         ) : (
-          <p>No questions yet.</p>
+          <p>No questions to display.</p>
         )}
       </div>
 
       <div style={{ marginTop: "20px", fontWeight: "bold" }}>
-        Answered: {answeredCount} / {questions.length}
+        Answered: {answeredCount} / {Array.isArray(questions) ? questions.length : 0}
       </div>
     </div>
   );

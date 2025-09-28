@@ -1,34 +1,31 @@
+// studentSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { getSocket } from "../socket";
 
 // Async thunk for joining a class
 export const joinClass = createAsyncThunk(
   "student/joinClass",
-  async ({name, classId }, { rejectWithValue }) => {
+  async ({ name, classId }, { rejectWithValue }) => {
     const socket = getSocket();
 
     return new Promise((resolve, reject) => {
       let timeout;
 
       try {
-        // Timeout in case server does not respond
         timeout = setTimeout(() => {
           reject(rejectWithValue("Server did not respond in time"));
         }, 5000);
 
-        // Handle server sending all questions of this class
         const handleAllQuestions = (questions) => {
           clearTimeout(timeout);
-          resolve({ success: true, questions });
+          resolve({ success: true, questions }); // ✅ passing questions
         };
 
-        // Handle server-side socket error
         const handleSocketError = (err) => {
           clearTimeout(timeout);
           reject(rejectWithValue(err.message || "Server error while joining class"));
         };
 
-        // Handle connection errors
         const handleConnectError = (err) => {
           clearTimeout(timeout);
           reject(rejectWithValue(err.message || "Socket connection error"));
@@ -38,14 +35,13 @@ export const joinClass = createAsyncThunk(
         socket.once("socketError", handleSocketError);
         socket.once("connect_error", handleConnectError);
 
-        // Emit joinClass after connecting
         if (!socket.connected) {
           socket.connect();
           socket.once("connect", () => {
             socket.emit("joinClass", { name, classId });
           });
         } else {
-          socket.emit("joinClass", { name,classId });
+          socket.emit("joinClass", { name, classId });
         }
       } catch (err) {
         clearTimeout(timeout);
@@ -63,6 +59,7 @@ const studentSlice = createSlice({
     isAuthenticated: false,
     loading: false,
     error: null,
+    questions: [], // ✅ add questions here
   },
   reducers: {
     logout: (state) => {
@@ -71,6 +68,7 @@ const studentSlice = createSlice({
       state.isAuthenticated = false;
       state.loading = false;
       state.error = null;
+      state.questions = []; // ✅ clear on logout
 
       const socket = getSocket();
       if (socket.connected) socket.disconnect();
@@ -91,14 +89,20 @@ const studentSlice = createSlice({
         state.isAuthenticated = true;
         state.loading = false;
         state.error = null;
+        state.questions = action.payload.questions || [];
       })
       .addCase(joinClass.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload || "Failed to join class";
         state.isAuthenticated = false;
+        state.questions = []; 
       });
   },
 });
 
 export const { logout, clearError } = studentSlice.actions;
+
+// ✅ Selector to get questions in any component
+export const selectQuestions = (state) => state.student.questions;
+
 export default studentSlice.reducer;

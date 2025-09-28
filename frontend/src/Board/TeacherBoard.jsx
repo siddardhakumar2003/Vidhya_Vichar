@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useSelector } from "react-redux";
 import { getSocket } from "../socket";
 import Card from "../Card/Card.jsx";
 
 export default function TeacherBoard() {
-  // Access teacher info from Redux
   const { username, classId } = useSelector((state) => state.teacher);
   const [questions, setQuestions] = useState([]);
-
-  const socket = getSocket();
+  const socketRef = useRef(null);
 
   useEffect(() => {
-    if (!classId) return; // wait until classId is available
+    if (!classId) return; // Wait until classId is available
+
+    const socket = getSocket();
+    socketRef.current = socket;
+
+    if (!socket.connected) socket.connect();
 
     // Request all questions initially
     socket.emit("getAllQuestions", { classId });
@@ -46,14 +49,17 @@ export default function TeacherBoard() {
       socket.off("questionDeleted");
       socket.off("socketError");
     };
-  }, [classId, socket]);
+  }, [classId]);
 
   const toggleAnswered = (id, currentStatus) => {
     const updatedStatus = !currentStatus;
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, answered: updatedStatus } : q))
     );
-    socket.emit("markAnswered", { classId, questionId: id });
+
+    if (socketRef.current?.connected) {
+      socketRef.current.emit("markAnswered", { classId, questionId: id });
+    }
   };
 
   const toggleImportant = (id, currentStatus) => {
@@ -61,11 +67,14 @@ export default function TeacherBoard() {
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, important: updatedStatus } : q))
     );
-    socket.emit("markImportant", {
-      classId,
-      questionId: id,
-      important: updatedStatus,
-    });
+
+    if (socketRef.current?.connected) {
+      socketRef.current.emit("markImportant", {
+        classId,
+        questionId: id,
+        important: updatedStatus,
+      });
+    }
   };
 
   const answeredCount = questions.filter((q) => q.answered).length;
@@ -73,21 +82,25 @@ export default function TeacherBoard() {
   return (
     <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
       <h2>
-        Teacher: {username} | Class: {classId}
+        Teacher: {username || "Teacher"} | Class: {classId || "N/A"}
       </h2>
 
       <div className="board-cards-container">
-        {questions.map((q) => (
-          <Card
-            key={q._id}
-            text={q.text}
-            color={q.color || "#fff"}
-            answered={q.answered}
-            important={q.important || false}
-            onToggle={() => toggleAnswered(q._id, q.answered)}
-            onToggleImp={() => toggleImportant(q._id, q.important || false)}
-          />
-        ))}
+        {questions && questions.length > 0 ? (
+          questions.map((q) => (
+            <Card
+              key={q._id}
+              text={q.text}
+              color={q.color || "#fff"}
+              answered={q.answered}
+              important={q.important || false}
+              onToggle={() => toggleAnswered(q._id, q.answered)}
+              onToggleImp={() => toggleImportant(q._id, q.important || false)}
+            />
+          ))
+        ) : (
+          <p>No questions yet.</p>
+        )}
       </div>
 
       <div style={{ marginTop: "20px", fontWeight: "bold" }}>

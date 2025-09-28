@@ -40,7 +40,7 @@ export const loginTeacher = createAsyncThunk(
         password,
       });
 
-      localStorage.setItem("teacherToken", data.token);
+      localStorage.setItem("token", data.token);
 
       return {
         username: data.instructor.name,
@@ -59,7 +59,7 @@ export const fetchTeacherClasses = createAsyncThunk(
   "teacher/fetchTeacherClasses",
   async (_, { rejectWithValue }) => {
     try {
-      const token = localStorage.getItem("teacherToken");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("No token found");
 
       const decoded = jwtDecode(token);

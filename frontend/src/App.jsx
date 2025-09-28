@@ -10,18 +10,16 @@ import BoardPage from "./Board/Board.jsx";
 import PrivateRoute from "./PrivateRoute.jsx";
 import TeacherBoard from "./Board/TeacherBoard.jsx"; // 🔹 teacher board
 import TeacherDashboard from "./TeacherDashboard/TeacherDashboard.jsx";
+import StudentPrivateRoute from "./SPrivateRoute.jsx";
 function AppRoutes() {
   return (
     <Routes>
-      {/* 🔹 Public Routes */}
       <Route path="/" element={<StudentLogin />} />
       <Route path="/teacher" element={<TeacherLogin />} />
       <Route path="/teacher/signup" element={<TeacherSignup />} />
 
-      {/* 🔹 Student Board */}
-      <Route path="/board" element={<BoardPage />} />
+      <Route path="/board" element={<StudentPrivateRoute><BoardPage /></StudentPrivateRoute>} />
 
-      {/* 🔹 Protected Teacher Board */}
       <Route
         path="/teacher-board"
         element={

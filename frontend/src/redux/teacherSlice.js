@@ -1,11 +1,10 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
-import { getSocket } from "../socket"; // adjust path as needed
+import { getSocket } from "../socket"; 
 
 const BASIC_URL = "http://localhost:5001";
 
-// 🔹 Async thunk for teacher signup
 export const signupTeacher = createAsyncThunk(
   "teacher/signupTeacher",
   async ({ name, email, password }, { rejectWithValue }) => {

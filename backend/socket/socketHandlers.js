@@ -20,6 +20,7 @@ export function socketHandlers(io) {
         if (!classExists) {
           throw new Error("Class does not exist");
         }
+        socket.join(data.classId);
         const allQuestionsOfthisClass = await getQuestionsByClassService(data);
         socket.emit("allQuestionOfthisClass", allQuestionsOfthisClass);
       } catch (err) {

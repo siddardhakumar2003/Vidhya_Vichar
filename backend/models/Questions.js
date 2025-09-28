@@ -1,4 +1,10 @@
 import mongoose from "mongoose";
+function getRandomRGB() {
+  const r = Math.floor(Math.random() * 256);
+  const g = Math.floor(Math.random() * 256);
+  const b = Math.floor(Math.random() * 256);
+  return `rgb(${r},${g},${b})`;
+}
 
 const questionSchema = new mongoose.Schema(
   {
@@ -26,6 +32,11 @@ const questionSchema = new mongoose.Schema(
       ref: "Class",
       required: true,
     },
+    color: {
+      type: String,
+      default: getRandomRGB,  
+      trim: true,
+    }
   },
   { timestamps: true }
 );

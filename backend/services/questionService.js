@@ -6,6 +6,8 @@ export async function createQuestionService({ text, author, classId }) {
 
     const existingClass = await ClassModel.findOne({ accessCode: classId });
     if (!existingClass) throw new Error("Class not found");
+    const duplicate = await Question.findOne({ text, classId });
+    if (duplicate) throw new Error("Duplicate question");
 
     const question = new Question({ text, author, classId });
     await question.save();
@@ -32,7 +34,7 @@ export async function updateQuestionService({ questionId, answered, text, import
         { new: true }
     );
 
-    if (!updatedQuestion ) {
+    if (!updatedQuestion) {
         throw new Error("Question not found");
     }
 
@@ -50,13 +52,13 @@ export async function deleteQuestionService({ questionId }) {
     return { message: "Question deleted successfully", questionId };
 }
 export async function getQuestionsByClassService({ classId }) {
-  if (!classId) throw new Error("Class ID is required");
+    if (!classId) throw new Error("Class ID is required");
 
-  const questions = await Question.find({ classId }).sort({ createdAt: 1 }); 
+    const questions = await Question.find({ classId }).sort({ createdAt: 1 });
 
-//   if (!questions || questions.length === 0) {
-//     throw new Error("No questions found for this class");
-//   }
+    //   if (!questions || questions.length === 0) {
+    //     throw new Error("No questions found for this class");
+    //   }
 
-  return { classId, questions };
+    return { classId, questions };
 }

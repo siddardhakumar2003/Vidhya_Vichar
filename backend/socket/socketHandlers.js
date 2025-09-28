@@ -4,6 +4,7 @@ import {
   updateQuestionService,
   deleteQuestionService,
 } from "../services/questionService.js";
+import { getClassByIdService } from "../services/classServices.js"
 
 export function socketHandlers(io) {
   io.on("connection", (socket) => {
@@ -15,7 +16,10 @@ export function socketHandlers(io) {
           data = JSON.parse(data);
         if (!data.classId) throw new Error("classId is required");
 
-        socket.join(data.classId);
+        const classExists = await getClassByIdService(data.classId);
+        if (!classExists) {
+          throw new Error("Class does not exist");
+        }
         const allQuestionsOfthisClass = await getQuestionsByClassService(data);
         socket.emit("allQuestionOfthisClass", allQuestionsOfthisClass);
       } catch (err) {

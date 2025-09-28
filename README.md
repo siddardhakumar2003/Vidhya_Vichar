@@ -64,5 +64,76 @@ During a lecture, students post questions on concepts such as "What’s the diff
 - **Persistent Q&A Storage:** Analytics enabled for teaching improvement.
 
 ---
+## Design Decisions
+
+- **Access Code Security:** Each session (class) uses a unique access code. This restricts entry and isolates Q&A data for privacy, paralleling Google Classroom's join process[file:1].
+- **Sticky Notes Q&A Model:** Makes first-time student questions visible and easy for instructors to moderate. Colorful visual layout enhances engagement.
+- **Real-Time Sync:** Socket.io provides instant updates—every question and status change is reflected for all connected users.
+- **Persistent Data:** MongoDB ensures all Q&A and session details are saved, available for review and analytics after session ends.
+- **Scalable Architecture:** Modular codebase allows independent scaling for database, backend, and frontend.
+
+---
+# MERN Stack Implementation Details
+
+---
+
+## Key Components
+
+- **MongoDB:** Stores all questions, answers, class codes, author info, and timestamps. Schema is dynamic for flexible panel data.
+- **Express.js + Node.js:** REST APIs for CRUD operations, session validation, and socket.io server for real-time messaging.
+- **React.js:** Renders the Q&A sticky note panel, handles question posting, status filtering, and displays updates instantly.
+- **Socket.io:** Enables live data sync so any change (new question, status update) is broadcast instantly to all users.
+
+---
+
+## Setup Steps
+
+1. **Clone Repository**
+    ```
+    git clone <your-repo-url>
+    ```
+2. **Install Packages**
+    ```
+    # Backend
+    cd server
+    npm install
+
+    # Frontend
+    cd ../client
+    npm install
+    ```
+3. **Configure .env**
+    - Set MongoDB connection string and port in `server/.env`
+    ```
+    MONGO_URI=<your_mongodb_url>
+    PORT=5000
+    ```
+4. **Run Servers**
+    ```
+    # Backend
+    npm run dev
+
+    # Frontend
+    npm start
+    ```
+5. **Test Real-Time Panel**
+    - Open multiple browsers, join with class code, post questions. Verify real-time sync of updates.
+
+---
+
+## Design Decisions
+
+- Sticky note interface: Maximizes engagement and visibility of real-time Q&A.
+- Access code joining: Makes each panel secure and session-specific, much like Google Classroom.
+- Socket.io for updates: Ensures every panel user sees question and status changes instantly.
+- Data persistence: MongoDB keeps all Q&A and class session data for analytics and review.
+
+---
+## GitHub Repository
+
+Source code, implementation files, and updates are available at:
+
+[GitHub Repository Link](https://github.com/Sankalp0109/VidhyaVichar)
+
 
 

@@ -1,4 +1,4 @@
-import { Instructor} from "../models/Instructor.js";
+import { Instructor } from "../models/Instructor.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -8,6 +8,10 @@ export async function createInstructor(req, res) {
 
         if (!name || !email || !password) {
             return res.status(400).json({ error: "name, email and password is required" });
+        }
+        const existing = await Instructor.findOne({ email });
+        if (existing) {
+            return res.status(400).json({ message: "Email already exists" });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -24,7 +28,7 @@ export async function createInstructor(req, res) {
     } catch (error) {
         console.error("Error creating instructor:", error);
         res.status(500).json({ error: "Failed to create Instructor" });
-    } 
+    }
 }
 
 export async function loginInstructor(req, res) {

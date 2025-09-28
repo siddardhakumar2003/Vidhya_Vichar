@@ -1,23 +1,29 @@
 import { Question } from "../models/Questions.js";
 import { ClassModel } from "../models/Class.js";
 
-export async function createQuestionService({ text, author, accessCode }) {
-    if (!text || !author || !accessCode) throw new Error("Missing fields");
+export async function createQuestionService({ text, author, classId }) {
+    if (!text || !author || !classId) throw new Error("Missing fields");
 
-    const existingClass = await ClassModel.findOne({ accessCode });
+    const existingClass = await ClassModel.findOne({ accessCode: classId });
     if (!existingClass) throw new Error("Class not found");
 
-    const question = new Question({ text, author, classId:accessCode, status: "unanswered" });
+    const question = new Question({ text, author, classId });
     await question.save();
     return question;
 }
-export async function updateQuestionService({ questionId, status, text }) {
+export async function updateQuestionService({ questionId, answered, text, important }) {
     if (!questionId || !status) throw new Error("Missing fields");
 
-    const updateFields = { status };
+    const updateFields = {};
 
     if (text !== undefined) {
         updateFields.text = text;
+    }
+    if (answered !== undefined) {
+        updateFields.answered = answered;
+    }
+    if (important !== undefined) {
+        updateFields.important = important;
     }
 
     const updatedQuestion = await Question.findByIdAndUpdate(

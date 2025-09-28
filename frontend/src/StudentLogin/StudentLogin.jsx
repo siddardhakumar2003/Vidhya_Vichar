@@ -1,26 +1,32 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { joinClass } from "../redux/studentSlice";
+import { joinClass, clearError } from "../redux/studentSlice";
 import { useNavigate } from "react-router-dom";
+import "./StudentLogin.css";
 
-export default function LoginPage() {
+function StudentLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { error, isAuthenticated } = useSelector((state) => state.student);
+  const { error, isAuthenticated, loading } = useSelector((state) => state.student);
 
   const [name, setName] = useState("");
-  const [classCode, setClassCode] = useState("");
+  const [classId, setClassId] = useState(""); // changed from classCode
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(joinClass({ name, classCode }));
+    dispatch(joinClass({ name, classId })); // changed to classId
   };
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/board"); // redirect to Board page
+      navigate("/board");
     }
   }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    // Clear error when user starts typing
+    if (error) dispatch(clearError());
+  }, [name, classId, dispatch]); // changed from classCode
 
   return (
     <div className="login-container">
@@ -36,17 +42,21 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <label>Access Code:</label>
+          <label>Class ID:</label> {/* updated label */}
           <input
             type="text"
-            value={classCode}
-            onChange={(e) => setClassCode(e.target.value)}
+            value={classId} // changed from classCode
+            onChange={(e) => setClassId(e.target.value)} // changed from setClassCode
             required
           />
         </div>
-        <button type="submit">Join</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Joining..." : "Join"}
+        </button>
       </form>
       {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
 }
+
+export default StudentLogin;

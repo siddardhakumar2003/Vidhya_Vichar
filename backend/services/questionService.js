@@ -48,9 +48,9 @@ export async function getQuestionsByClassService({ classId }) {
 
   const questions = await Question.find({ classId }).sort({ createdAt: 1 }); 
 
-  if (!questions || questions.length === 0) {
-    throw new Error("No questions found for this class");
-  }
+//   if (!questions || questions.length === 0) {
+//     throw new Error("No questions found for this class");
+//   }
 
   return { classId, questions };
 }

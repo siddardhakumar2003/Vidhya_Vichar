@@ -3,54 +3,57 @@ import { useSelector } from "react-redux";
 import { getSocket } from "../socket";
 import Card from "../Card/Card.jsx";
 
-export default function BoardPage() {
-  const { classCode, name } = useSelector((state) => state.student);
+export default function Board() {
+  const { classId, name } = useSelector((state) => state.student); // changed here
   const [questions, setQuestions] = useState([]);
   const [newQuestionText, setNewQuestionText] = useState("");
 
   const socket = getSocket();
 
-  useEffect(() => {
-    if (!socket.connected) socket.connect();
+ useEffect(() => {
 
-    socket.emit("joinClass", { name, classCode });
+  // Server events
+  socket.on("allQuestionOfthisClass", (data) => setQuestions(data));
 
-    // Server events
-    socket.on("initialQuestions", (data) => setQuestions(data));
-    socket.on("questionCreated", (question) =>
-      setQuestions((prev) => [...prev, question])
+  socket.on("questionCreated", (question) =>
+    setQuestions((prev) => [...prev, question])
+  );
+
+  socket.on("questionUpdated", (updatedQuestion) => {
+    setQuestions((prev) =>
+      prev.map((q) =>
+        q._id === updatedQuestion._id ? { ...q, ...updatedQuestion } : q
+      )
     );
-    socket.on("markAnswered", ({ questionId }) => {
-      setQuestions((prev) =>
-        prev.map((q) =>
-          q._id === questionId ? { ...q, answered: true } : q
-        )
-      );
-    });
-    socket.on("markImportant", ({ questionId, important }) => {
-      setQuestions((prev) =>
-        prev.map((q) =>
-          q._id === questionId ? { ...q, important } : q
-        )
-      );
-    });
+  });
 
-    return () => {
-      socket.off("initialQuestions");
-      socket.off("questionCreated");
-      socket.off("markAnswered");
-      socket.off("markImportant");
-    };
-  }, [classCode, name, socket]);
+  socket.on("questionDeleted", (deletedQuestion) => {
+    setQuestions((prev) =>
+      prev.filter((q) => q._id !== deletedQuestion._id)
+    );
+  });
+
+  socket.on("socketError", ({ message }) => {
+    console.error("Socket error:", message);
+  });
+
+
+  return () => {
+    socket.off("allQuestionOfthisClass");
+    socket.off("questionCreated");
+    socket.off("questionUpdated");
+    socket.off("questionDeleted");
+    socket.off("socketError");
+  };
+}, [classId, socket]);
 
   const addQuestion = () => {
     if (!newQuestionText.trim()) return;
 
     const payload = {
-      classId: classCode,
+      classId, // changed here
       text: newQuestionText,
       author: name,
-      color: "#a0c4ff", // optional: random or fixed color
       answered: false,
       important: false,
     };
@@ -64,7 +67,7 @@ export default function BoardPage() {
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, answered: updatedStatus } : q))
     );
-    socket.emit("markAnswered", { classId: classCode, questionId: id });
+    socket.emit("markAnswered", { classId, questionId: id }); // changed here
   };
 
   const toggleImportant = (id, currentStatus) => {
@@ -72,14 +75,14 @@ export default function BoardPage() {
     setQuestions((prev) =>
       prev.map((q) => (q._id === id ? { ...q, important: updatedStatus } : q))
     );
-    socket.emit("markImportant", { classId: classCode, questionId: id, important: updatedStatus });
+    socket.emit("markImportant", { classId, questionId: id, important: updatedStatus }); // changed here
   };
 
   const answeredCount = questions.filter((q) => q.answered).length;
 
   return (
     <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
-      <h2>Welcome {name}! Class: {classCode}</h2>
+      <h2>Welcome {name}! Class: {classId}</h2> {/* changed here */}
 
       <div style={{ marginBottom: "20px" }}>
         <input
@@ -100,6 +103,7 @@ export default function BoardPage() {
       <div className="board-cards-container">
         {questions.map((q) => (
           <Card
+            key={q._id} // added key for React list rendering
             text={q.text}
             color={q.color || "#fff"}
             answered={q.answered}

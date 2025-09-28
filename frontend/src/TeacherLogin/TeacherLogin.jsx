@@ -1,17 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { login, clearError } from "../store/authSlice";
+import { useNavigate } from "react-router-dom";
+import { loginTeacher, clearError } from "../redux/teacherSlice";
+import "./TeacherLogin.css";
 
 function TeacherLogin() {
-  const [username, setUsername] = useState("");
+  const [email, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const dispatch = useDispatch();
-  const { error, loading } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
+
+  const { error, loading, isAuthenticated } = useSelector((state) => state.teacher);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(login({ username, password }));
+    dispatch(loginTeacher({ email, password }));
   };
+
+  // Redirect when login is successful
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/teacher-dashboard");
+    }
+  }, [isAuthenticated, navigate]);
 
   return (
     <div style={{ maxWidth: "400px", margin: "50px auto", textAlign: "center" }}>
@@ -19,8 +30,8 @@ function TeacherLogin() {
       <form onSubmit={handleSubmit}>
         <input
           type="text"
-          placeholder="Username"
-          value={username}
+          placeholder="Email"
+          value={email}
           onChange={(e) => {
             setUsername(e.target.value);
             if (error) dispatch(clearError());
@@ -37,7 +48,11 @@ function TeacherLogin() {
           }}
           style={{ padding: "10px", width: "100%", marginBottom: "10px" }}
         />
-        <button type="submit" style={{ padding: "10px 20px", width: "100%" }} disabled={loading}>
+        <button
+          type="submit"
+          style={{ padding: "10px 20px", width: "100%" }}
+          disabled={loading}
+        >
           {loading ? "Logging in..." : "Login"}
         </button>
       </form>

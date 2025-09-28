@@ -1,11 +1,8 @@
+console.log(document.getElementById("root")); // should log the div
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { Provider } from "react-redux";
 import App from "./App.jsx";
-import { store } from "./redux/store.js"; // make sure this path is correct
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <Provider store={store}>
+ReactDOM.createRoot(document.getElementById("root")).render( <React.StrictMode>
     <App />
-  </Provider>
-);
+  </React.StrictMode>);

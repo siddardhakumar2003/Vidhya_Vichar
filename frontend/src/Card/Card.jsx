@@ -15,13 +15,14 @@ function getTextColor(bgColor) {
   return luminance > 0.5 ? "black" : "white";
 }
 
-function Card({ text, color, answered, onToggle, important, onToggleImp }) {
+function Card({ id, text, color, answered, onToggle, important, onToggleImp, onDelete }) {
   const textColor = getTextColor(color);
 
   return (
     <div
       className={`board-card ${important ? "important" : ""}`}
       style={{ backgroundColor: color, color: textColor }}
+      id={id}
     >
       {/* Important badge */}
       {important && <div className="important-badge">⭐ Important</div>}
@@ -31,20 +32,17 @@ function Card({ text, color, answered, onToggle, important, onToggleImp }) {
 
       {/* Checkboxes */}
       <label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={answered}
-          onChange={onToggle}
-        />
+        <input type="checkbox" checked={answered} onChange={onToggle} />
         <span>{answered ? "Answered ✅" : "Not Answered ❓"}</span>
 
-        <input
-          type="checkbox"
-          checked={important}
-          onChange={onToggleImp}
-        />
+        <input type="checkbox" checked={important} onChange={onToggleImp} />
         <span>Mark Important</span>
       </label>
+
+      {/* Delete button */}
+      <button className="delete-btn" onClick={onDelete}>
+        🗑️ Delete
+      </button>
     </div>
   );
 }

@@ -25,7 +25,7 @@ function TeacherLogin() {
   }, [isAuthenticated, navigate]);
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", textAlign: "center" }}>
+    <div className="teacher-login-container">
       <h2>Teacher Login</h2>
       <form onSubmit={handleSubmit}>
         <input
@@ -36,7 +36,6 @@ function TeacherLogin() {
             setUsername(e.target.value);
             if (error) dispatch(clearError());
           }}
-          style={{ padding: "10px", width: "100%", marginBottom: "10px" }}
         />
         <input
           type="password"
@@ -46,17 +45,12 @@ function TeacherLogin() {
             setPassword(e.target.value);
             if (error) dispatch(clearError());
           }}
-          style={{ padding: "10px", width: "100%", marginBottom: "10px" }}
         />
-        <button
-          type="submit"
-          style={{ padding: "10px 20px", width: "100%" }}
-          disabled={loading}
-        >
+        <button type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Login"}
         </button>
       </form>
-      {error && <p style={{ color: "red", marginTop: "10px" }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }

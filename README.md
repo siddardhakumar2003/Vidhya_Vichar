@@ -1,4 +1,4 @@
-# VidyaVichara
+# Vidya Vichar
 
 VidyaVichara is a real-time classroom Q&A sticky board that enables students to post questions during lectures, with instructors managing panel updates instantly. Built using the MERN stack and socket.io, it provides an interactive, persistent, and secure platform for collaborative learning[web:7][file:1].
 
